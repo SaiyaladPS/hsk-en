@@ -204,8 +204,11 @@
   }
   function combineSpeechTranscript(finalText,partialText){
     const final=(finalText||'').trim(),partial=(partialText||'').trim();if(!partial)return final;if(!final)return partial;
-    const normalize=text=>text.toLowerCase().replace(/[^a-z0-9 ]/g,'').replace(/\s+/g,' ').trim(),a=normalize(final),b=normalize(partial);
-    if(b.includes(a))return partial;if(a.includes(b))return final;return `${final} ${partial}`
+    const normalize=text=>text.toLowerCase().replace(/[^a-z0-9' ]/g,'').replace(/\s+/g,' ').trim(),a=normalize(final).split(' '),b=normalize(partial).split(' ');
+    const contains=(words,sequence)=>words.some((_,index)=>sequence.every((word,offset)=>words[index+offset]===word));
+    if(contains(b,a))return partial;if(contains(a,b))return final;
+    for(let overlap=Math.min(a.length,b.length);overlap>0;overlap--)if(a.slice(-overlap).every((word,index)=>word===b[index]))return `${final} ${partial.split(/\s+/).slice(overlap).join(' ')}`;
+    return `${final} ${partial}`
   }
   function releaseGuidedSpeech(session){
     if(!session)return;
@@ -228,7 +231,7 @@
     button.disabled=true;button.textContent=`🎙 ${msg('กำลังเตรียมระบบ…','ກຳລັງກຽມລະບົບ…')}`;if(result)result.hidden=true;
     status.textContent=msg('กำลังโหลดตัวรู้จำเสียงภาษาอังกฤษในเครื่อง ครั้งแรกอาจใช้เวลาสักครู่…','ກຳລັງໂຫຼດລະບົບຮູ້ຈຳສຽງອັງກິດໃນເຄື່ອງ ຄັ້ງທຳອິດອາດໃຊ້ເວລາຈັກໜ້ອຍ…');
     let microphoneReady=false;
-    const streamPromise=navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,channelCount:1}}).then(stream=>{microphoneReady=true;session.stream=stream;if(session.cancelled)stream.getTracks().forEach(track=>track.stop());return stream});
+    const streamPromise=navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}}).then(stream=>{microphoneReady=true;session.stream=stream;if(session.cancelled)stream.getTracks().forEach(track=>track.stop());return stream});
     Promise.all([streamPromise,loadLocalSpeechModel(progress=>{
       status.textContent=progress?.ready
         ?microphoneReady?msg('โมเดลพร้อมแล้ว กำลังเริ่มไมโครโฟน…','ໂມເດວພ້ອມແລ້ວ ກຳລັງເລີ່ມໄມໂຄຣໂຟນ…'):msg('โมเดลพร้อมแล้ว กรุณาอนุญาตให้เบราว์เซอร์ใช้ไมโครโฟน…','ໂມເດວພ້ອມແລ້ວ ກະລຸນາອະນຸຍາດໃຫ້ເບຣົາເຊີໃຊ້ໄມໂຄຣໂຟນ…')
@@ -240,9 +243,9 @@
       startSpeechRecording(session,stream);const audioContext=new AudioContext();session.audioContext=audioContext;
       return audioContext.resume().then(()=>{
         if(session.cancelled)return;
-        const recognizer=new model.KaldiRecognizer(16000);session.recognizer=recognizer;recognizer.setWords(true);
+        const grammar=JSON.stringify([speechTokens(expected||'').join(' '),'[unk]']),recognizer=new model.KaldiRecognizer(16000,grammar);session.recognizer=recognizer;recognizer.setWords(true);
         const queueFinalTranscript=()=>{if(!session.finalWaiter)return;clearTimeout(session.finalizeTimer);session.finalizeTimer=setTimeout(()=>{const done=session.finalWaiter;session.finalWaiter=null;done(combineSpeechTranscript(session.transcript,session.partial))},700)};
-        recognizer.on('result',event=>{const text=event.result?.text?.trim();if(text)session.transcript=[session.transcript,text].filter(Boolean).join(' ');queueFinalTranscript()});
+        recognizer.on('result',event=>{const text=event.result?.text?.trim();if(text)session.transcript=combineSpeechTranscript(session.transcript,text);queueFinalTranscript()});
         recognizer.on('partialresult',event=>{session.partial=event.result?.partial?.trim()||'';queueFinalTranscript()});
         const source=audioContext.createMediaStreamSource(stream),processor=audioContext.createScriptProcessor(4096,1,1),silentGain=audioContext.createGain();session.source=source;session.processor=processor;session.silentGain=silentGain;silentGain.gain.value=0;
         processor.onaudioprocess=event=>{try{const input=event.inputBuffer.getChannelData(0),samples=resampleSpeechFrame(input,event.inputBuffer.sampleRate);recognizer.acceptWaveformFloat(samples,16000);if(session.phase==='listening'){let energy=0;for(let i=0;i<input.length;i++)energy+=input[i]*input[i];const now=performance.now(),rms=Math.sqrt(energy/input.length);if(rms>0.012){session.hasSpoken=true;session.lastVoiceAt=now}else if(session.hasSpoken&&now-session.lastVoiceAt>=1250){finishGuidedSpeechCheck()}}}catch(error){console.error('Local speech recognition failed',error);status.textContent=msg('ระบบตรวจเสียงมีปัญหา ลองกดเริ่มใหม่อีกครั้ง','ລະບົບກວດສຽງມີບັນຫາ ລອງກົດເລີ່ມໃໝ່ອີກຄັ້ງ')}};
