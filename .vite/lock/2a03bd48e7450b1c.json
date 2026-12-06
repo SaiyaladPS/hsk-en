@@ -1,0 +1,14 @@
+{
+  "command": "dev",
+  "root": "D:/project/hsk-en",
+  "configFile": null,
+  "mode": "development",
+  "pid": 44928,
+  "startTime": "win32:639321695720842786",
+  "urls": {
+    "local": [
+      "http://localhost:5173/"
+    ],
+    "network": []
+  }
+}

@@ -155,8 +155,14 @@
   async function loadLocalSpeechModel(){
     if(!window.Vosk?.createModel)throw new Error('local-speech-engine-missing');
     if(!speechModelPromise){
-      const url=new URL('speech/model.tar.gz',document.baseURI).href;
-      speechModelPromise=window.Vosk.createModel(url,-2).catch(error=>{speechModelPromise=null;throw error||new Error('model-load-failed')});
+      speechModelPromise=Promise.all([1,2].map(async part=>{
+        const response=await fetch(new URL(`speech/model.tar.gz.part${part}`,document.baseURI));
+        if(!response.ok)throw new Error(`speech-model-part-${part}-load-failed`);
+        return response.arrayBuffer();
+      })).then(chunks=>{
+        const modelUrl=URL.createObjectURL(new Blob(chunks,{type:'application/gzip'}));
+        return window.Vosk.createModel(modelUrl,-2).finally(()=>URL.revokeObjectURL(modelUrl));
+      }).catch(error=>{speechModelPromise=null;throw error||new Error('model-load-failed')});
     }
     return speechModelPromise
   }
@@ -218,7 +224,7 @@
       })
     }).catch(error=>{
       console.error('Could not start local speech recognition',error);session.cancelled=true;releaseGuidedSpeech(session);button.disabled=false;button.textContent=`🎙 ${msg('ลองตรวจเสียงอีกครั้ง','ລອງກວດສຽງອີກຄັ້ງ')}`;
-      const isMicError=error?.name==='NotAllowedError'||error?.name==='NotFoundError'||error?.name==='NotReadableError';status.textContent=isMicError?msg('ใช้ไมโครโฟนไม่ได้ ตรวจสิทธิ์ไมค์และการเชื่อมต่อไมโครโฟนแล้วลองใหม่','ໃຊ້ໄມໂຄຣໂຟນບໍ່ໄດ້ ກວດສິດໄມແລະການເຊື່ອມຕໍ່ແລ້ວລອງໃໝ່'):msg('โหลดตัวรู้จำเสียงในเครื่องไม่สำเร็จ ตรวจว่าเว็บเปิดผ่าน localhost และไฟล์ speech/model.tar.gz อยู่ครบ แล้วโหลดหน้าใหม่','ໂຫຼດລະບົບຮູ້ຈຳສຽງໃນເຄື່ອງບໍ່ສຳເລັດ ກວດວ່າເປີດເວັບຜ່ານ localhost ແລະມີໄຟລ໌ speech/model.tar.gz ຄົບ ແລ້ວໂຫຼດໜ້າໃໝ່');
+      const isMicError=error?.name==='NotAllowedError'||error?.name==='NotFoundError'||error?.name==='NotReadableError';status.textContent=isMicError?msg('ใช้ไมโครโฟนไม่ได้ ตรวจสิทธิ์ไมค์และการเชื่อมต่อไมโครโฟนแล้วลองใหม่','ໃຊ້ໄມໂຄຣໂຟນບໍ່ໄດ້ ກວດສິດໄມແລະການເຊື່ອມຕໍ່ແລ້ວລອງໃໝ່'):msg('โหลดตัวรู้จำเสียงในเครื่องไม่สำเร็จ ตรวจว่าเว็บเปิดผ่าน localhost และไฟล์ speech/model.tar.gz.part1 และ speech/model.tar.gz.part2 อยู่ครบ แล้วโหลดหน้าใหม่','ໂຫຼດລະບົບຮູ້ຈຳສຽງໃນເຄື່ອງບໍ່ສຳເລັດ ກວດວ່າເປີດເວັບຜ່ານ localhost ແລະມີໄຟລ໌ speech/model.tar.gz.part1 ແລະ speech/model.tar.gz.part2 ຄົບ ແລ້ວໂຫຼດໜ້າໃໝ່');
     });
   }
   function finishGuidedSpeechCheck(){
