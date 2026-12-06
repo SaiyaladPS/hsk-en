@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="English Quest logo">
+  <rect width="512" height="512" rx="116" fill="#29263b"/>
+  <!-- Speech-bubble Q outer coral body -->
+  <path
+    d="M 194.8 351.2 A 126 126 0 1 0 136.8 293.2 L 116 372 Z"
+    fill="none"
+    stroke="#fb765e"
+    stroke-width="68"
+    stroke-linejoin="round"
+    stroke-linecap="round"
+  />
+  <!-- Cream inner highlight ribbon -->
+  <path
+    d="M 194.8 351.2 A 126 126 0 1 0 136.8 293.2 L 116 372 Z"
+    fill="none"
+    stroke="#fbf8f0"
+    stroke-width="24"
+    stroke-linejoin="round"
+    stroke-linecap="round"
+  />
+  <!-- Q inner tail swoop -->
+  <path
+    d="M 248 286 C 282 260 328 272 354 316 L 326 356 C 300 342 270 318 248 286 Z"
+    fill="#fb765e"
+    stroke="#fb765e"
+    stroke-width="10"
+    stroke-linejoin="round"
+  />
+  <!-- Coral housing around four-point quest star -->
+  <path
+    d="M 344 270 Q 352 330 412 338 Q 352 346 344 406 Q 336 346 276 338 Q 336 330 344 270 Z"
+    fill="#fb765e"
+    stroke="#fb765e"
+    stroke-width="36"
+    stroke-linejoin="round"
+  />
+  <!-- Bright lime four-point quest star -->
+  <path
+    d="M 344 270 Q 352 330 412 338 Q 352 346 344 406 Q 336 346 276 338 Q 336 330 344 270 Z"
+    fill="#d9f078"
+  />
+</svg>

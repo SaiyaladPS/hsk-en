@@ -6,15 +6,20 @@
   <meta name="theme-color" content="#fbf8f0">
   <meta name="description" content="A playful English learning space for Thai and Lao speakers. Learn useful words, listen to pronunciation, and play vocabulary games.">
   <title>English Quest — เรียนอังกฤษสนุกทุกวัน</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+  <link rel="manifest" href="site.webmanifest">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Lao:wght@400;500;600;700;800;900&family=Roboto:wght@400;500;600;700;800;900&family=Sarabun:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261018-4">
+  <link rel="stylesheet" href="styles.css?v=20261206-1">
   <link rel="stylesheet" href="academy.css?v=20261018-8">
 </head>
 <body>
   <header class="shell topbar">
-    <a class="brand" href="#top" aria-label="English Quest home"><span class="brand-mark">✦</span><span>English <strong>Quest</strong></span></a>
+    <a class="brand" href="#top" aria-label="English Quest home"><span class="brand-mark"><img src="favicon.svg" alt="" width="38" height="38"></span><span>English <strong>Quest</strong></span></a>
     <nav class="nav" aria-label="Main navigation"><a href="#lessons" data-t="navLessons">บทเรียน</a><a href="#games" data-t="navGames">มินิเกม</a><a href="#phrases" data-t="navPhrases">วลีใช้บ่อย</a></nav>
     <div class="top-tools"><span class="streak">🔥 <span id="streakValue">1</span> <span data-t="dayStreak">วันติด</span></span><div class="language" role="group" aria-label="Choose your language"><button class="active" data-lang="th">ไทย</button><button data-lang="lo">ລາວ</button></div><details class="voice-menu" id="voiceMenu"><summary id="voiceMenuSummary" aria-label="ตั้งค่าเสียงอ่าน" title="ตั้งค่าเสียงอ่าน">🗣️</summary><div class="voice-panel"><label id="voiceSelectLabel" for="voiceSelect">เสียงอ่านภาษาอังกฤษ</label><select id="voiceSelect" aria-describedby="voiceStatus"><option value="">กำลังโหลดเสียง…</option></select><button type="button" class="voice-preview" id="voicePreview">▶ ฟังตัวอย่าง</button><small id="voiceStatus" aria-live="polite"></small></div></details></div>
   </header>
@@ -40,7 +45,7 @@
     </div></section>
     <section id="phrases" class="section"><div class="section-head"><div><div class="kicker" data-t="quickKicker">QUICK PHRASES</div><h2 data-t="phrasesTitle">คำและวลีเอาไปใช้ได้เลย</h2></div><p data-t="phrasesSubtitle">แตะปุ่มลำโพงเพื่อฟังเสียงอ่าน</p></div><div class="phrases" id="phraseGrid"></div></section>
   </main>
-  <footer class="shell footer"><span>✦ English Quest — <span data-t="footerLine">เรียนภาษาอังกฤษด้วยรอยยิ้ม</span></span><span data-t="footerNote">สร้างมาเพื่อผู้เรียนชาวไทยและลาว 💛</span></footer>
+  <footer class="shell footer"><span class="footer-brand"><img class="footer-mark" src="favicon.svg" alt="" width="18" height="18"><span>English Quest — <span data-t="footerLine">เรียนภาษาอังกฤษด้วยรอยยิ้ม</span></span></span><span data-t="footerNote">สร้างมาเพื่อผู้เรียนชาวไทยและลาว 💛</span></footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <div class="modal" id="lessonModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-box"><button class="modal-close" id="closeModal" aria-label="Close">×</button><h2 id="modalTitle"></h2><p id="modalDesc"></p><div class="lesson-words" id="lessonWords"></div><button class="btn btn-primary modal-done" id="completeLesson" data-t="completeLesson">จบบทเรียน รับ +15 XP ✨</button></div></div>
   
