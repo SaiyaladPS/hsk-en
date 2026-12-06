@@ -74,7 +74,7 @@ const ui={
         currentWords.forEach(addWord);
       }
       (latest.learned||[]).forEach(term=>{const key=String(term).trim().toLowerCase();for(const lesson of lessons){const word=(lesson.vocabulary||[]).find(item=>item.en.trim().toLowerCase()===key);if(word){addWord(word);break}}});
-      const learnedWordCount=wordsByKey.size;if(wordsByKey.size<8)(lessons[0].vocabulary||[]).forEach(addWord);
+      const learnedWordCount=wordsByKey.size;for(let i=0;wordsByKey.size<12&&i<lessons.length;i++)(lessons[i].vocabulary||[]).forEach(addWord);
       vocabulary=[...wordsByKey.values()];
       const phraseLessons=[...studiedLessons,...(activeLesson&&!done.has(activeId)&&activeStep>0?[activeLesson]:[])];
       const nextSentences=[];const seenPhrases=new Set();
@@ -82,7 +82,7 @@ const ui={
       gameSentences=nextSentences.length?nextSentences:starterSentences;gameProgressMeta={lessonCount:studiedLessons.length,wordCount:vocabulary.length,learnedWordCount};
       renderPhrases();updateGameProgressLabel();
     }
-    function loadGameCurriculum(){fetch('data/lessons.json?v=20261018-3').then(response=>{if(!response.ok)throw new Error(`HTTP ${response.status}`);return response.json()}).then(data=>{allCurriculumLessons=data.lessons||[];refreshGameCurriculum(allCurriculumLessons)}).catch(error=>console.warn('Mini-game curriculum unavailable; using starter vocabulary.',error))}
+    function loadGameCurriculum(){fetch('data/lessons.json?v=20261207-1').then(response=>{if(!response.ok)throw new Error(`HTTP ${response.status}`);return response.json()}).then(data=>{allCurriculumLessons=data.lessons||[];refreshGameCurriculum(allCurriculumLessons)}).catch(error=>console.warn('Mini-game curriculum unavailable; using starter vocabulary.',error))}
     function updateGameTabs(){document.querySelectorAll('[data-game-mode]').forEach(button=>{const type=button.dataset.gameMode;button.textContent=gameLabels[type][language==='th'?0:1];button.classList.toggle('active',type===selectedGame);button.setAttribute('aria-selected',String(type===selectedGame))});updateDifficultyLabel()}
     function cleanAnswer(value){return value.toLowerCase().replace(/[^a-z0-9]/g,'')}
     function sampleWords(count=4){return [...vocabulary].sort(()=>Math.random()-.5).slice(0,count)}
