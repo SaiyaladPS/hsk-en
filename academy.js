@@ -152,16 +152,36 @@
     const wordList=document.createElement('div');wordList.className='speech-word-results';comparison.target.forEach((word,index)=>{const state=comparison.states[index]||{kind:'missed',heard:''},chip=document.createElement('span'),label=document.createElement('small');chip.className=`speech-word ${state.kind}`;const target=document.createElement('b');target.textContent=word;label.textContent=state.kind==='correct'?`✓ ${msg('ถูก','ຖືກ')}`:state.kind==='missed'?`× ${msg('ไม่ได้ยิน','ບໍ່ໄດ້ຍິນ')}`:`× ${msg('ได้ยิน','ໄດ້ຍິນ')}: ${state.heard}`;chip.append(target,label);wordList.append(chip)});result.append(wordList);
     if(comparison.extra.length){const extra=document.createElement('p');extra.className='speech-extra';extra.textContent=`${msg('คำที่เกินมา:','ຄຳທີ່ເກີນມາ:')} ${comparison.extra.join(', ')}`;result.append(extra)}
   }
-  async function loadLocalSpeechModel(){
+  async function loadLocalSpeechModel(onProgress=()=>{}){
     if(!window.Vosk?.createModel)throw new Error('local-speech-engine-missing');
     if(!speechModelPromise){
+      const loaded=[0,0],totals=[0,0];
+      const reportProgress=()=>onProgress({loaded:loaded[0]+loaded[1],total:totals.every(Boolean)?totals[0]+totals[1]:0});
       speechModelPromise=Promise.all([1,2].map(async part=>{
         const response=await fetch(new URL(`speech/model.tar.gz.part${part}`,document.baseURI));
         if(!response.ok)throw new Error(`speech-model-part-${part}-load-failed`);
-        return response.arrayBuffer();
+        totals[part-1]=Number(response.headers.get('content-length'))||0;
+        if(!response.body)return new Blob([await response.arrayBuffer()]);
+        const reader=response.body.getReader(),chunks=[];
+        while(true){
+          const {done,value}=await reader.read();if(done)break;
+          chunks.push(value);loaded[part-1]+=value.byteLength;reportProgress();
+        }
+        return new Blob(chunks);
       })).then(chunks=>{
-        const modelUrl=URL.createObjectURL(new Blob(chunks,{type:'application/gzip'}));
-        return window.Vosk.createModel(modelUrl,-2).finally(()=>URL.revokeObjectURL(modelUrl));
+        onProgress(null);
+        const modelUrl=URL.createObjectURL(new Blob(chunks,{type:'application/gzip'})),model=new window.Vosk.Model(modelUrl,-2);
+        return new Promise((resolve,reject)=>{
+          let settled=false;
+          const finish=(error,loadedModel)=>{
+            if(settled)return;settled=true;clearTimeout(timeout);URL.revokeObjectURL(modelUrl);
+          if(error){try{model.terminate()}catch{};reject(error)}else{onProgress({ready:true});resolve(loadedModel)}
+          };
+          const timeout=setTimeout(()=>finish(new Error('speech-model-init-timeout')),180000);
+          model.on('load',message=>message.result?finish(null,model):finish(new Error('speech-model-load-failed')));
+          model.on('error',message=>finish(new Error(message.error||'speech-model-load-failed')));
+          model.worker.addEventListener('error',event=>finish(new Error(event.message||'speech-model-worker-failed')),{once:true});
+        });
       }).catch(error=>{speechModelPromise=null;throw error||new Error('model-load-failed')});
     }
     return speechModelPromise
@@ -207,8 +227,15 @@
     const session={id:++speechSessionSerial,phase:'loading',cancelled:false,stream:null,audioContext:null,source:null,processor:null,silentGain:null,recognizer:null,mediaRecorder:null,recordedChunks:[],transcript:'',partial:'',finalWaiter:null,finalizeTimer:null,isGuided,expected,hasSpoken:false,lastVoiceAt:0};guidedSpeechSession=session;
     button.disabled=true;button.textContent=`🎙 ${msg('กำลังเตรียมระบบ…','ກຳລັງກຽມລະບົບ…')}`;if(result)result.hidden=true;
     status.textContent=msg('กำลังโหลดตัวรู้จำเสียงภาษาอังกฤษในเครื่อง ครั้งแรกอาจใช้เวลาสักครู่…','ກຳລັງໂຫຼດລະບົບຮູ້ຈຳສຽງອັງກິດໃນເຄື່ອງ ຄັ້ງທຳອິດອາດໃຊ້ເວລາຈັກໜ້ອຍ…');
-    const streamPromise=navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,channelCount:1}}).then(stream=>{session.stream=stream;if(session.cancelled)stream.getTracks().forEach(track=>track.stop());return stream});
-    Promise.all([streamPromise,loadLocalSpeechModel()]).then(([stream,model])=>{
+    let microphoneReady=false;
+    const streamPromise=navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,channelCount:1}}).then(stream=>{microphoneReady=true;session.stream=stream;if(session.cancelled)stream.getTracks().forEach(track=>track.stop());return stream});
+    Promise.all([streamPromise,loadLocalSpeechModel(progress=>{
+      status.textContent=progress?.ready
+        ?microphoneReady?msg('โมเดลพร้อมแล้ว กำลังเริ่มไมโครโฟน…','ໂມເດວພ້ອມແລ້ວ ກຳລັງເລີ່ມໄມໂຄຣໂຟນ…'):msg('โมเดลพร้อมแล้ว กรุณาอนุญาตให้เบราว์เซอร์ใช้ไมโครโฟน…','ໂມເດວພ້ອມແລ້ວ ກະລຸນາອະນຸຍາດໃຫ້ເບຣົາເຊີໃຊ້ໄມໂຄຣໂຟນ…')
+        :progress
+          ?msg(`กำลังดาวน์โหลดโมเดลตรวจเสียง ${progress.total?`${Math.round(progress.loaded/progress.total*100)}%`:''} (${(progress.loaded/1048576).toFixed(1)}${progress.total?` / ${(progress.total/1048576).toFixed(1)}`:''} MB)`,`ກຳລັງດາວໂຫຼດໂມເດວກວດສຽງ ${progress.total?`${Math.round(progress.loaded/progress.total*100)}%`:''} (${(progress.loaded/1048576).toFixed(1)}${progress.total?` / ${(progress.total/1048576).toFixed(1)}`:''} MB)`)
+          :msg('กำลังเปิดโมเดลตรวจเสียง อาจใช้เวลาสักครู่…','ກຳລັງເປີດໂມເດວກວດສຽງ ອາດໃຊ້ເວລາຈັກໜ້ອຍ…');
+    })]).then(([stream,model])=>{
       if(session.cancelled||guidedSpeechSession!==session){stream.getTracks().forEach(track=>track.stop());return}
       startSpeechRecording(session,stream);const audioContext=new AudioContext();session.audioContext=audioContext;
       return audioContext.resume().then(()=>{
